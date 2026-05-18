@@ -1,0 +1,325 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <title>NEW HORIZON 中１一般動詞（三単現・過去形）問題</title>
+    <style>
+        body { font-family: 'Helvetica Neue', Arial, sans-serif; background: #e0e7ff; display: flex; justify-content: center; padding: 20px; }
+        #app { background: white; padding: 30px; border-radius: 24px; box-shadow: 0 15px 35px rgba(0,0,0,0.15); width: 100%; max-width: 450px; text-align: center; position: relative; border: 4px solid #fff; }
+        .screen { display: none; }
+        .active { display: block; animation: fadeIn 0.3s ease; }
+        @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+        .score-bar { display: flex; justify-content: space-around; align-items: center; background: #2d3748; color: white; padding: 12px; border-radius: 12px; margin-bottom: 20px; font-weight: bold; font-size: 18px; box-shadow: inset 0 2px 4px rgba(0,0,0,0.3); position: relative; }
+        .btn-back-home { background: #4a5568; color: #cbd5e0; border: none; padding: 4px 10px; border-radius: 6px; font-size: 13px; cursor: pointer; font-weight: bold; transition: background 0.2s; }
+        .btn-back-home:hover { background: #718096; color: white; }
+        .q-text { font-size: 34px; font-weight: bold; margin: 40px 0; color: #1a202c; min-height: 45px; line-height: 1.2; }
+        .options { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+        .opt-btn { height: 80px; font-size: 17px; cursor: pointer; border: 2px solid #e2e8f0; border-radius: 16px; background: #f8fafc; transition: all 0.2s; font-weight: 600; color: #4a5568; }
+        .opt-btn:hover:not(:disabled) { background: #edf2f7; border-color: #3182ce; transform: translateY(-2px); }
+        .opt-btn:disabled { cursor: default; }
+        .correct-ans { background: #48bb78 !important; border-color: #38a169 !important; color: white !important; }
+        .wrong-ans { background: #f56565 !important; border-color: #e53e3e !important; color: white !important; }
+        #feedback { font-size: 100px; position: absolute; top: 45%; left: 50%; transform: translate(-50%, -50%); pointer-events: none; opacity: 0; z-index: 100; }
+        .show-fb { animation: fb-ani 0.7s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards; }
+        @keyframes fb-ani { 0% { opacity:0; scale:0.3; } 50% { opacity:1; scale:1.2; } 100% { opacity:0; scale:1; } }
+        .mistake-box { text-align: left; background: #fff5f5; border: 2px solid #fed7d7; padding: 15px; border-radius: 12px; margin: 15px 0; max-height: 200px; overflow-y: auto; }
+        .red-bold { color: #c53030; font-weight: bold; font-size: 15px; margin-bottom: 10px; }
+        .btn-start { background: #4299e1; color: white; border: none; font-size: 20px; padding: 20px; width: 100%; border-radius: 16px; cursor: pointer; font-weight: bold; margin-bottom: 15px; box-shadow: 0 4px 0 #2b6cb0; }
+        .btn-start:active { transform: translateY(3px); box-shadow: none; }
+    </style>
+</head>
+<body>
+
+<div id="app">
+    <div id="feedback"></div>
+    <div id="sc-start" class="screen active">
+        <h1 style="color:#2d3748; margin-bottom:10px; line-height:1.2;">NEW HORIZON<br>中１一般動詞変化</h1>
+        <p style="color:#718096; margin-bottom:30px;">30問チャレンジ！</p>
+        <button class="btn-start" onclick="initAudio(); startQuiz('s-form')" style="background:#48bb78; box-shadow: 0 4px 0 #2f855a;">三単現の s の形</button>
+        <button class="btn-start" onclick="initAudio(); startQuiz('past-form')" style="background:#805ad5; box-shadow: 0 4px 0 #553c9a;">過去形の形</button>
+    </div>
+    <div id="sc-quiz" class="screen">
+        <div class="score-bar">
+            <span>正解：<span id="cnt-ok">0</span></span>
+            <span style="color:#feb2b2;">ミス：<span id="cnt-ng">0</span></span>
+            <button class="btn-back-home" onclick="goHome()">戻る</button>
+        </div>
+        <div id="progress" style="font-weight:bold; color:#a0aec0;">1 / 30</div>
+        <div class="q-text" id="q-text"></div>
+        <div class="options" id="options"></div>
+    </div>
+    <div id="sc-result" class="screen">
+        <h2 style="font-size:28px;">おつかれさま！</h2>
+        <div id="final-score" style="font-size:24px; margin:20px 0; font-weight:bold; color:#2d3748;"></div>
+        <div id="mistake-area" style="display:none;">
+            <p class="red-bold">間違えた動詞の変化は３回ずつ書いて練習しましょう。</p>
+            <div class="mistake-box" id="mistake-list"></div>
+        </div>
+        <button class="btn-start" onclick="goHome()" style="background:#4a5568; box-shadow: 0 4px 0 #2d3748; margin-top:20px;">形式選択に戻る</button>
+    </div>
+</div>
+
+<script>
+const wordStock = [
+    { base: "ask", s: "asks", past: "asked", jp: "尋ねる" },
+    { base: "begin", s: "begins", past: "began", jp: "始まる" },
+    { base: "buy", s: "buys", past: "bought", jp: "買う" },
+    { base: "call", s: "calls", past: "called", jp: "呼ぶ" },
+    { base: "catch", s: "catches", past: "caught", jp: "捕まえる" },
+    { base: "clean", s: "cleans", past: "cleaned", jp: "きれいにする" },
+    { base: "come", s: "comes", past: "came", jp: "来る" },
+    { base: "cook", s: "cooks", past: "cooked", jp: "料理する" },
+    { base: "dance", s: "dances", past: "danced", jp: "踊る" },
+    { base: "do", s: "does", past: "did", jp: "する" },
+    { base: "draw", s: "draws", past: "drew", jp: "描く" },
+    { base: "drink", s: "drinks", past: "drank", jp: "飲む" },
+    { base: "drive", s: "drives", past: "drove", jp: "運転する" },
+    { base: "eat", s: "eats", past: "ate", jp: "食べる" },
+    { base: "enjoy", s: "enjoys", past: "enjoyed", jp: "楽しむ" },
+    { base: "find", s: "finds", past: "found", jp: "見つける" },
+    { base: "finish", s: "finishes", past: "finished", jp: "終える" },
+    { base: "fly", s: "flies", past: "flew", jp: "飛ぶ" },
+    { base: "get", s: "gets", past: "got", jp: "得る・手に入れる" },
+    { base: "give", s: "gives", past: "gave", jp: "与える" },
+    { base: "go", s: "goes", past: "went", jp: "行く" },
+    { base: "have", s: "has", past: "had", jp: "持っている" },
+    { base: "help", s: "helps", past: "helped", jp: "手伝う" },
+    { base: "hope", s: "hopes", past: "hoped", jp: "望む" },
+    { base: "jump", s: "jumps", past: "jumped", jp: "跳ぶ" },
+    { base: "keep", s: "keeps", past: "kept", jp: "保つ" },
+    { base: "know", s: "knows", past: "knew", jp: "知っている" },
+    { base: "learn", s: "learns", past: "learned", jp: "学ぶ" },
+    { base: "leave", s: "leaves", past: "left", jp: "去る" },
+    { base: "like", s: "likes", past: "liked", jp: "〜が好きだ" },
+    { base: "listen", s: "listens", past: "listened", jp: "聞く" },
+    { base: "live", s: "lives", past: "lived", jp: "住む" },
+    { base: "look", s: "looks", past: "looked", jp: "見る" },
+    { base: "love", s: "loves", past: "loved", jp: "愛する" },
+    { base: "make", s: "makes", past: "made", jp: "作る" },
+    { base: "meet", s: "meets", past: "met", jp: "会う" },
+    { base: "need", s: "needs", past: "needed", jp: "必要とする" },
+    { base: "open", s: "opens", past: "opened", jp: "開ける" },
+    { base: "play", s: "plays", past: "played", jp: "遊ぶ・する" },
+    { base: "practice", s: "practices", past: "practiced", jp: "練習する" },
+    { base: "push", s: "pushes", past: "pushed", jp: "押す" },
+    { base: "put", s: "puts", past: "put", jp: "置く" },
+    { base: "read", s: "reads", past: "read", jp: "読む" },
+    { base: "remember", s: "remembers", past: "remembered", jp: "覚えている" },
+    { base: "return", s: "returns", past: "returned", jp: "戻る" },
+    { base: "ride", s: "rides", past: "rode", jp: "乗る" },
+    { base: "run", s: "runs", past: "ran", jp: "走る" },
+    { base: "say", s: "says", past: "said", jp: "言う" },
+    { base: "see", s: "sees", past: "saw", jp: "見える・会う" },
+    { base: "sell", s: "sells", past: "sold", jp: "売る" },
+    { base: "send", s: "sends", past: "sent", jp: "送る" },
+    { base: "show", s: "shows", past: "showed", jp: "見せる" },
+    { base: "sing", s: "sings", past: "sang", jp: "歌う" },
+    { base: "sit", s: "sits", past: "sat", jp: "座る" },
+    { base: "sleep", s: "sleeps", past: "slept", jp: "眠る" },
+    { base: "speak", s: "speaks", past: "spoke", jp: "話す" },
+    { base: "start", s: "starts", past: "started", jp: "始まる" },
+    { base: "stay", s: "stays", past: "stayed", jp: "滞在する" },
+    { base: "stop", s: "stops", past: "stopped", jp: "止まる" },
+    { base: "study", s: "studies", past: "studied", jp: "勉強する" },
+    { base: "swim", s: "swims", past: "swam", jp: "泳ぐ" },
+    { base: "take", s: "takes", past: "took", jp: "取る" },
+    { base: "talk", s: "talks", past: "talked", jp: "話す" },
+    { base: "teach", s: "teaches", past: "taught", jp: "教える" },
+    { base: "tell", s: "tells", past: "told", jp: "伝える" },
+    { base: "thank", s: "thanks", past: "thanked", jp: "感謝する" },
+    { base: "think", s: "thinks", past: "thought", jp: "考える" },
+    { base: "try", s: "tries", past: "tried", jp: "試みる" },
+    { base: "turn", s: "turns", past: "turned", jp: "曲がる" },
+    { base: "understand", s: "understands", past: "understood", jp: "理解する" },
+    { base: "use", s: "uses", past: "used", jp: "使う" },
+    { base: "visit", s: "visits", past: "visited", jp: "訪れる" },
+    { base: "wait", s: "waits", past: "waited", jp: "待つ" },
+    { base: "walk", s: "walks", past: "walked", jp: "歩く" },
+    { base: "want", s: "wants", past: "wanted", jp: "欲しい" },
+    { base: "wash", s: "washes", past: "washed", jp: "洗う" },
+    { base: "watch", s: "watches", past: "watched", jp: "見る" },
+    { base: "wear", s: "wears", past: "wore", jp: "着ている" },
+    { base: "win", s: "wins", past: "won", jp: "勝つ" },
+    { base: "work", s: "works", past: "worked", jp: "働く" },
+    { base: "write", s: "writes", past: "wrote", jp: "書く" }
+];
+
+let state = { mode:'', qNum:0, ok:0, ng:0, current:null, pool:[], mistakes:[], audioCtx:null };
+
+function initAudio() { if (!state.audioCtx) { state.audioCtx = new (window.AudioContext || window.webkitAudioContext)(); } }
+
+function playFunSound(isCorrect) {
+    if (!state.audioCtx) return;
+    const t = state.audioCtx.currentTime;
+    const osc = state.audioCtx.createOscillator();
+    const gain = state.audioCtx.createGain();
+    osc.connect(gain); gain.connect(state.audioCtx.destination);
+    if (isCorrect) {
+        osc.type = 'sine'; const freqs = [880, 1108.73, 1318.51];
+        freqs.forEach((f, i) => { osc.frequency.setValueAtTime(f, t + i * 0.08); });
+        gain.gain.setValueAtTime(0, t); gain.gain.linearRampToValueAtTime(0.15, t + 0.05); gain.gain.exponentialRampToValueAtTime(0.01, t + 0.5);
+        osc.start(t); osc.stop(t + 0.5);
+    } else {
+        osc.type = 'triangle'; osc.frequency.setValueAtTime(330, t); osc.frequency.exponentialRampToValueAtTime(220, t + 0.4);
+        gain.gain.setValueAtTime(0.05, t); gain.gain.linearRampToValueAtTime(0.03, t + 0.2); gain.gain.exponentialRampToValueAtTime(0.01, t + 0.6);
+        osc.start(t); osc.stop(t + 0.6);
+    }
+}
+
+function startQuiz(mode) {
+    state.mode = mode; state.qNum = 0; state.ok = 0; state.ng = 0; state.mistakes = [];
+    const uniqueList = Array.from(new Map(wordStock.map(w => [w.base.toLowerCase(), w])).values());
+    state.pool = uniqueList.sort(() => Math.random() - 0.5).slice(0, 30);
+
+    document.getElementById('sc-start').classList.remove('active');
+    document.getElementById('sc-result').classList.remove('active');
+    document.getElementById('sc-quiz').classList.add('active');
+    next();
+}
+
+function generateDistractors(word, mode) {
+    const b = word.base;
+    const s = word.s;
+    const p = word.past;
+    const candidates = new Set();
+
+    const lastChar = b.slice(-1);
+    const endsWithE = (lastChar === 'e');
+    const endsWithY = (lastChar === 'y');
+
+    if (mode === 's-form') {
+        candidates.add(p); 
+        if (!endsWithE && !b.match(/(s|sh|ch|x|o)$/)) {
+            candidates.add(b + "es");
+        }
+        candidates.add(b + lastChar + "s");
+        if (endsWithY) {
+            candidates.add(b + "es");
+            if (s.endsWith("ies")) candidates.add(b + "s"); 
+        } else {
+            candidates.add(b.slice(0, -1) + "ies");
+        }
+        if (endsWithE) {
+            candidates.add(b + "es");
+        }
+    } else {
+        candidates.add(s);
+        if (!endsWithE) candidates.add(b + "ed");
+        else candidates.add(b + "d");
+
+        if (b.match(/[aeiou][bdfglmnpt]$/)) { 
+            candidates.add(b + "ed"); 
+        } else if (!endsWithE && !endsWithY) {
+            candidates.add(b + lastChar + "ed"); 
+        }
+
+        if (endsWithY) {
+            candidates.add(b + "ed"); 
+            if (p.endsWith("ied")) candidates.add(b + "d");
+        }
+        if (b !== p) {
+            candidates.add(p + "ed"); 
+        }
+    }
+
+    const correct = (mode === 's-form') ? s : p;
+    candidates.delete(correct);
+    candidates.delete(b);
+
+    let list = Array.from(candidates).filter(c => c && c.length > 0);
+
+    if (list.length < 3) {
+        const fallbacks = wordStock
+            .filter(w => w.base !== b)
+            .map(w => (mode === 's-form' ? w.s : w.past));
+        for (let f of fallbacks.sort(() => Math.random() - 0.5)) {
+            if (f !== correct && !list.includes(f)) {
+                list.push(f);
+                if (list.length >= 3) break;
+            }
+        }
+    }
+
+    return list.sort(() => Math.random() - 0.5).slice(0, 3);
+}
+
+function next() {
+    if (state.qNum >= state.pool.length) { showResult(); return; }
+    state.current = state.pool[state.qNum];
+    state.qNum++;
+    
+    document.getElementById('progress').innerText = `${state.qNum} / ${state.pool.length}`;
+    document.getElementById('cnt-ok').innerText = state.ok;
+    document.getElementById('cnt-ng').innerText = state.ng;
+    
+    const optDiv = document.getElementById('options'); optDiv.innerHTML = '';
+    
+    const question = `${state.current.base} (${state.current.jp})`;
+    const correct = (state.mode === 's-form') ? state.current.s : state.current.past;
+    document.getElementById('q-text').innerText = question;
+
+    const distractors = generateDistractors(state.current, state.mode);
+
+    const choices = [correct, ...distractors].sort(() => Math.random() - 0.5);
+    choices.forEach(c => {
+        const b = document.createElement('button');
+        b.className = 'opt-btn'; b.innerText = c;
+        b.onclick = () => check(c, b, correct);
+        optDiv.appendChild(b);
+    });
+}
+
+function check(selected, btn, correct) {
+    document.querySelectorAll('.opt-btn').forEach(b => b.disabled = true);
+    const fb = document.getElementById('feedback');
+    if (selected === correct) {
+        state.ok++; btn.classList.add('correct-ans');
+        fb.innerText = '⭕'; fb.style.color = '#48bb78'; playFunSound(true);
+        fb.classList.remove('show-fb'); void fb.offsetWidth; fb.classList.add('show-fb');
+        setTimeout(next, 600);
+    } else {
+        state.ng++; state.mistakes.push(state.current); btn.classList.add('wrong-ans');
+        document.querySelectorAll('.opt-btn').forEach(b => { if(b.innerText === correct) b.classList.add('correct-ans'); });
+        fb.innerText = '❌'; fb.style.color = '#f56565'; playFunSound(false);
+        fb.classList.remove('show-fb'); void fb.offsetWidth; fb.classList.add('show-fb');
+        setTimeout(next, 1500);
+    }
+}
+
+function goHome() {
+    document.getElementById('sc-result').classList.remove('active');
+    document.getElementById('sc-quiz').classList.remove('active');
+    document.getElementById('sc-start').classList.add('active');
+}
+
+function showResult() {
+    document.getElementById('sc-quiz').classList.remove('active');
+    document.getElementById('sc-result').classList.add('active');
+    document.getElementById('final-score').innerText = `${state.pool.length}問中 ${state.ok}問 正解！`;
+    const list = document.getElementById('mistake-list');
+    const area = document.getElementById('mistake-area');
+    list.innerHTML = '';
+    if (state.mistakes.length > 0) {
+        area.style.display = 'block';
+        const uniqueMistakes = Array.from(new Map(state.mistakes.map(m => [m.base, m])).values());
+        uniqueMistakes.forEach(m => {
+            const d = document.createElement('div');
+            d.style.cssText = "padding:8px; border-bottom:1px solid #fed7d7; color:#2d3748; font-weight:bold;";
+            if (state.mode === 's-form') {
+                d.innerText = `${m.base} → ${m.s} (${m.jp})`;
+            } else {
+                d.innerText = `${m.base} → ${m.past} (${m.jp})`;
+            }
+            list.appendChild(d);
+        });
+    } else {
+        area.style.display = 'none';
+        const p = document.createElement('p');
+        p.innerText = "30問全問正解！完璧です！✨";
+        p.style.cssText = "color:#48bb78; font-size:20px; font-weight:bold; margin:20px 0;";
+        list.appendChild(p);
+    }
+}
+</script>
+</body>
+</html>
